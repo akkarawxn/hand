@@ -41,7 +41,7 @@ td{padding:1px 8px 1px 0;vertical-align:top}
   </div></section>
   <section><h2>เอฟเฟค (เปิดพร้อมกันได้)</h2><div class="row" id="fx"></div></section>
   <section><h2>ทรงกรอบสองมือ</h2><div class="row" id="shapes"></div></section>
-  <section><h2>ฟิลเตอร์ในกรอบ</h2><div class="row" id="portal"></div><div class="row" style="margin-top:8px"><button id="auto">สลับอัตโนมัติ 4.5 วิ</button><button id="layer">ซ้อน 3D แดง-ฟ้า</button></div></section>
+  <section><h2>ฟิลเตอร์ในกรอบ</h2><div class="row" id="portal"></div><div class="row" style="margin-top:8px"><button id="solo">ทีละอัน</button><button id="auto">สลับอัตโนมัติ 4.5 วิ</button><button id="spin">เอฟเฟคหมุนมือ</button><button id="layer">ซ้อน 3D แดง-ฟ้า</button></div></section>
   <section><h2>แต่งภาพ Portrait</h2>
     <label class="s">ความสว่าง<input type="range" id="br" min="50" max="150" value="100"></label>
     <label class="s">คอนทราสต์<input type="range" id="ct" min="50" max="160" value="100"></label>
@@ -54,9 +54,8 @@ td{padding:1px 8px 1px 0;vertical-align:top}
   <section><h2>ท่ามือ</h2><table>
     <tr><td>โป้ง+ชี้ / สองมือ</td><td>กรอบฟิลเตอร์</td></tr>
     <tr><td>โป้งแตะก้อย</td><td>เปลี่ยนฟิลเตอร์</td></tr>
-    <tr><td>หมุนมือซ้าย</td><td>วาร์ปมัลติเวิร์ส</td></tr>
-    <tr><td>หมุนมือขวา</td><td>กระจกแตก</td></tr>
-    <tr><td>หมุนสองมือ</td><td>ระเบิดกาแลคซี่</td></tr>
+    <tr><td>หมุนมือซ้าย</td><td>กระจกแตก</td></tr>
+    <tr><td>หมุนมือขวา</td><td>ภาพกลับหัว</td></tr>
     <tr><td>✊✊</td><td>เปลี่ยนทรงกรอบ</td></tr>
   </table></section>
 </aside>
@@ -71,22 +70,29 @@ let hands=[],lastVideoTime=-1;
 const say=t=>$('status').textContent=t;
 
 const FX={skeleton:'โครงมือ',web:'ใยเรขาคณิต',portal:'กรอบฟิลเตอร์'};
-const on=new Set(Object.keys(FX));
-for(const[k,v]of Object.entries(FX)){const b=document.createElement('button');b.textContent=v;b.className='on';b.onclick=()=>{on.has(k)?on.delete(k):on.add(k);b.classList.toggle('on')};$('fx').append(b)}
-const FILTERS={comic:'คอมมิค',galaxy:'กาแลคซี่',multiverse:'มัลติเวิร์ส',mirror:'กระจก',reflect:'สะท้อนกลับ',anaglyph:'3D แดง-ฟ้า',cube:'3D ลูกบาศก์',invert:'กลับสี',
+const on=new Set(['skeleton','portal']);
+for(const[k,v]of Object.entries(FX)){const b=document.createElement('button');b.textContent=v;b.dataset.k=k;b.className=on.has(k)?'on':'';b.onclick=()=>{on.has(k)?on.delete(k):on.add(k);b.classList.toggle('on')};$('fx').append(b)}
+const FILTERS={holo:'โฮโลแกรม',comic:'คอมมิค',galaxy:'กาแลคซี่',multiverse:'มัลติเวิร์ส',mirror:'กระจก',reflect:'สะท้อนกลับ',anaglyph:'3D แดง-ฟ้า',cube:'3D ลูกบาศก์',invert:'กลับสี',
 dual:'Dual-tone',sketch:'Sketch',edge:'Edge',cartoon:'Cartoon',glitch:'Glitch',thermal:'Thermal',red:'Red',blur:'Blur',pixel:'Pixelate',rainbow:'Rainbow'};
-const SETS=[['comic','galaxy','multiverse','mirror'],['reflect','anaglyph','cube','invert'],['dual','sketch','edge','cartoon'],['glitch','thermal','red'],['blur','pixel','rainbow']];
+const SETS=[['holo','comic','galaxy','multiverse','mirror'],['reflect','anaglyph','cube','invert'],['dual','sketch','edge','cartoon'],['glitch','thermal','red'],['blur','pixel','rainbow']];
 const SHAPES={full:'3D 5 นิ้ว',rect:'สี่เหลี่ยม',bowtie:'โบว์ไท'};
 const SKEYS=Object.keys(SHAPES);
-let setNo=0,step=0,stepAt=0,auto=true,layer3d=false,shape='full',touchWas=false,fistsWas=false,switchedAt=0;
+let solo=true,spin=true,setNo=0,step=0,stepAt=0,auto=false,layer3d=false,shape='full',touchWas=false,fistsWas=false,switchedAt=0;
 function mark(){
   const now=SETS[setNo][step];
   for(const b of $('portal').children)b.classList.toggle('on',b.dataset.k===now);
   for(const b of $('shapes').children)b.classList.toggle('on',b.dataset.k===shape);
-  $('auto').classList.toggle('on',auto);$('layer').classList.toggle('on',layer3d);
+  $('solo').classList.toggle('on',solo);$('spin').classList.toggle('on',spin);$('auto').classList.toggle('on',auto);$('layer').classList.toggle('on',layer3d);
 }
 for(const[box,obj,set]of[['portal',FILTERS,k=>{setNo=SETS.findIndex(x=>x.includes(k));step=SETS[setNo].indexOf(k);stepAt=performance.now()}],['shapes',SHAPES,k=>shape=k]])
   for(const[k,v]of Object.entries(obj)){const b=document.createElement('button');b.textContent=v;b.dataset.k=k;b.onclick=()=>{set(k);mark()};$(box).append(b)}
+$('spin').onclick=()=>{spin=!spin;mark()};
+$('solo').onclick=()=>{
+  solo=!solo;auto=!solo;layer3d=false;stepAt=performance.now();
+  solo?on.delete('web'):on.add('web');
+  for(const b of $('fx').children)b.classList.toggle('on',on.has(b.dataset.k));
+  mark();
+};
 $('auto').onclick=()=>{auto=!auto;stepAt=performance.now();mark()};
 $('layer').onclick=()=>{layer3d=!layer3d;mark()};
 mark();
@@ -184,6 +190,9 @@ function filtered(kind,{x,y,w,h},t,maxW=220){
     const e=Math.abs(l-lum[k<sw-1?i+1:i])+Math.abs(l-lum[j<sh-1?i+sw:i]);
     let r=R,g=G,b=B;
     switch(kind){
+      case'holo':{const jit=Math.random()<.015||(j+(t*40|0))%47<3?shift*2:0,s=at(k+jit,j),v=src[s]*.3+src[s+1]*.59+src[s+2]*.11,
+        scan=j%3===0?.45:1,band=(j-t*45)%40,glow=((band+40)%40<5?60:0)+Math.min(120,e*4),f=(.9+Math.sin(t*23)*.1)*scan;
+        r=clamp((v*.12+glow*.5)*f);g=clamp((v*.9+glow+30)*f);b=clamp((v*1.1+glow+70)*f);break}
       case'invert':{const p=t*.8,mix=(Math.sin(p)+1)/2,u=255-R,v=255-G,z=255-B;r=u*(1-mix)+v*mix;g=v*(1-mix)+z*mix;b=z*(1-mix)+u*mix;break}
       case'red':r=clamp(R*1.2);g=b=0;break;
       case'dual':{const u=l/255;r=30+u*225;g=10+u*200;b=110-u*40;break}
@@ -224,6 +233,12 @@ function paintClip(pts,kind,b,t,maxW){
     }
   }
   ctx.restore();
+  if(kind==='holo'){
+    const by=Math.min(canvas.height,b.y+b.h+b.h*.35),cx=b.x+b.w/2;
+    const g=ctx.createLinearGradient(0,by,0,b.y+b.h);g.addColorStop(0,'rgba(60,230,255,.55)');g.addColorStop(1,'rgba(60,230,255,0)');
+    ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;path([{x:cx-12,y:by},{x:b.x,y:b.y+b.h},{x:b.x+b.w,y:b.y+b.h},{x:cx+12,y:by}]);ctx.fill();
+    ctx.strokeStyle='#6ff';ctx.lineWidth=2;for(const k of[1,1.8]){ctx.beginPath();ctx.ellipse(cx,by,18*k,5*k,0,0,6.283);ctx.stroke()}ctx.restore();
+  }
   if(kind==='comic'&&b.w>90&&b.h>50){
     ctx.save();ctx.translate(b.x+b.w*.75,b.y+b.h*.3);ctx.rotate(-.2);const s=1+Math.sin(t*8)*.12;ctx.scale(s,s);
     ctx.font=`900 ${Math.min(56,b.w/6)}px Impact,sans-serif`;ctx.textAlign='center';ctx.lineWidth=7;ctx.strokeStyle='#000';ctx.fillStyle='#ffe600';
@@ -247,17 +262,11 @@ function cube(c,size,rx,ry,t){
 /* เอฟเฟคพิเศษจากการหมุนข้อมือ */
 const turnOf=h=>Math.atan2(h.p[9].x-h.p[0].x,h.p[0].y-h.p[9].y);
 const power=a=>Math.max(0,Math.min(1,(Math.abs(a)-.6)/.7));
-function vortex(pts,k,dir){
+function flip(pts,k){
   const b=box(pts);if(b.w<20||b.h<20)return;
-  const sw=Math.min(220,b.w),sh=Math.max(2,Math.round(b.h*sw/b.w));
-  small.width=sw;small.height=sh;sctx.drawImage(canvas,b.x,b.y,b.w,b.h,0,0,sw,sh);
-  const img=sctx.getImageData(0,0,sw,sh),d=img.data,src=d.slice(),R=Math.hypot(sw,sh)/2;
-  for(let j=0;j<sh;j++)for(let i=0;i<sw;i++){
-    const dx=i-sw/2,dy=j-sh/2,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx)+dir*k*5*Math.max(0,1-r/R);
-    const x=Math.max(0,Math.min(sw-1,Math.round(sw/2+Math.cos(a)*r))),y=Math.max(0,Math.min(sh-1,Math.round(sh/2+Math.sin(a)*r)));
-    const o=(j*sw+i)*4,s=(y*sw+x)*4;d[o]=src[s];d[o+1]=src[s+1];d[o+2]=src[s+2];
-  }
-  sctx.putImageData(img,0,0);ctx.save();path(pts);ctx.clip();ctx.drawImage(small,b.x,b.y,b.w,b.h);ctx.restore();
+  tmp.width=b.w;tmp.height=b.h;tctx.drawImage(canvas,b.x,b.y,b.w,b.h,0,0,b.w,b.h);
+  ctx.save();path(pts);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(b.x,b.y,b.w,b.h);
+  ctx.translate(b.x,b.y+b.h/2);ctx.scale(1,Math.cos(k*Math.PI));ctx.drawImage(tmp,0,-b.h/2);ctx.restore();
 }
 function shatter(pts,k){
   const b=box(pts);if(b.w<20||b.h<20)return;
@@ -273,20 +282,16 @@ function shatter(pts,k){
     ctx.strokeStyle=`rgba(210,245,255,${k})`;ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
   }
 }
-function burst(c,k,t){
-  ctx.save();ctx.globalCompositeOperation='lighter';
-  for(let i=0;i<220;i++){
-    const a=i*2.39996+t*.6,p=(t*.8+i*.0137)%1,r=p*(120+420*k);
-    ctx.strokeStyle=`hsla(${200+i%140},100%,70%,${(1-p)*k})`;ctx.lineWidth=1+p*3;
-    ctx.beginPath();ctx.moveTo(c.x+Math.cos(a)*r,c.y+Math.sin(a)*r);ctx.lineTo(c.x+Math.cos(a)*(r+10+p*40),c.y+Math.sin(a)*(r+10+p*40));ctx.stroke();
-  }
-  ctx.restore();
+/* กรอบครอบปลายนิ้วทั้งหมด */
+function hull(pts){
+  const s=[...pts].sort((m,n)=>m.x-n.x||m.y-n.y),cross=(o,m,n)=>(m.x-o.x)*(n.y-o.y)-(m.y-o.y)*(n.x-o.x);
+  const half=list=>{const h=[];for(const p of list){while(h.length>1&&cross(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h};
+  return[...half(s),...half([...s].reverse())];
 }
 const mid=pts=>({x:pts.reduce((s,p)=>s+p.x,0)/pts.length,y:pts.reduce((s,p)=>s+p.y,0)/pts.length});
-let leftWas=false;
 function portal(list,t){
   base.width=canvas.width;base.height=canvas.height;bctx.drawImage(canvas,0,0);
-  const set=SETS[setNo],kindAt=i=>set[(step+i)%set.length],F=[4,8,12,16,20];
+  const set=SETS[setNo],kindAt=i=>set[(step+(solo?0:i))%set.length],F=[4,8,12,16,20];
   const hs=[...list].sort((a,b)=>a.palm.x-b.palm.x),[a,b]=hs;
   let quads=[],outline,size;
   if(b){
@@ -303,19 +308,16 @@ function portal(list,t){
     }
     size=Math.min(150,span*.45);
   }
+  if(solo&&quads.length>1){if(b)outline=hull([a,b].flatMap(h=>F.map(i=>h.p[i])));quads=[outline]}
   const center=mid(outline);
   let cubeWanted=false;
   quads.forEach((q,i)=>{const k=kindAt(i);if(k==='cube')cubeWanted=true;else panel(q,k,t,quads.length>1?170:240);lines(q)});
   if(cubeWanted)cube(center,Math.max(35,size*.75),.5+turnOf(a)*1.5+Math.sin(t*.7)*.3,t*.8+(b?turnOf(b)*1.5:0),t);
-  if(b){
+  if(b&&spin){
     const L=power(turnOf(a)),R=power(turnOf(b));
-    if(L&&R){burst(center,(L+R)/2,t)}
-    else if(L)vortex(outline,L,Math.sign(turnOf(a)));
-    else if(R)shatter(outline,R);
-    const leftNow=L>.5&&!R;
-    if(leftNow&&!leftWas)advance(false);
-    leftWas=leftNow;
-    const label=L&&R?'GALAXY BURST':L?'MULTIVERSE WARP':R?'MIRROR BREAK':'';
+    if(L&&!R)shatter(outline,L);
+    else if(R&&!L)flip(outline,R);
+    const label=L&&R?'':L?'MIRROR BREAK':R?'UPSIDE DOWN':'';
     if(label){ctx.save();ctx.font='bold 26px monospace';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#f0f';ctx.shadowBlur=12;ctx.fillText(label,center.x,Math.max(90,center.y-size-30));ctx.restore()}
   }
 }
